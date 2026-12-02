@@ -10,6 +10,10 @@
     ai: ['🤖', 'AI thread'], meeting: ['👥', 'Meeting'], development: ['💻', 'Development'],
     'drone-flight': [droneGlyph, 'Drone Flight'], task: ['☑️', 'Task'], milestone: ['🏁', 'Milestone'], teams: ['💬', 'Teams message'], message: ['💬', 'Message'],
   };
+  const ITEM_TYPES = Object.fromEntries(
+    Object.entries(eventIcons).map(([type, [, label]]) =>
+      type === 'call' ? ['phone', 'Phone call'] : [type, label])
+  );
   const activityIcons = {
     cycling: ['🚲', 'Cycling'], running: ['🏃', 'Running'], walking: ['🚶', 'Walking'],
     hiking: ['🥾', 'Hiking'], swimming: ['🏊', 'Swimming'], strength: ['🏋', 'Strength'],

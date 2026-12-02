@@ -12,43 +12,31 @@
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execFileSync } = require('child_process');
+const os = require('os');
 
 const port = process.argv[2] || 8443;
 const webDir = __dirname;
 
-// Generate self-signed certificate if it doesn't exist
-const certPath = path.join(webDir, 'localhost.pem');
-const keyPath = path.join(webDir, 'localhost-key.pem');
+// Keep the development private key outside the served directory.
+function generateTlsOptions() {
+    const tlsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'circaevum-webxr-'));
+    const keyPath = path.join(tlsDir, 'key.pem');
+    const certPath = path.join(tlsDir, 'cert.pem');
 
-function generateCert() {
-    if (fs.existsSync(certPath) && fs.existsSync(keyPath)) {
-        console.log('Using existing certificate...');
-        return;
-    }
-
-    console.log('Generating self-signed certificate (this may take a moment)...');
     try {
-        // Use openssl to generate certificate
-        execSync(`openssl req -x509 -newkey rsa:4096 -keyout "${keyPath}" -out "${certPath}" -days 365 -nodes -subj "/C=US/ST=State/L=City/O=Dev/CN=localhost"`, {
-            stdio: 'inherit'
-        });
-        console.log('Certificate generated successfully!');
-    } catch (error) {
-        console.error('Failed to generate certificate. Make sure openssl is installed.');
-        console.error('You can install it with: brew install openssl');
-        process.exit(1);
+        execFileSync('openssl', [
+            'req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1',
+            '-sha256', '-keyout', keyPath, '-out', certPath, '-days', '1', '-nodes',
+            '-subj', '/CN=localhost'
+        ], { stdio: ['ignore', 'ignore', 'inherit'] });
+        return { key: fs.readFileSync(keyPath), cert: fs.readFileSync(certPath) };
+    } finally {
+        fs.rmSync(tlsDir, { recursive: true, force: true });
     }
 }
 
-// Generate certificate if needed
-generateCert();
-
-// Create HTTPS server
-const options = {
-    key: fs.readFileSync(keyPath),
-    cert: fs.readFileSync(certPath)
-};
+const options = generateTlsOptions();
 
 const server = https.createServer(options, (req, res) => {
     // Simple file server
@@ -103,8 +91,7 @@ const server = https.createServer(options, (req, res) => {
 
 // Get local IP address
 function getLocalIP() {
-    const { networkInterfaces } = require('os');
-    const nets = networkInterfaces();
+    const nets = os.networkInterfaces();
     for (const name of Object.keys(nets)) {
         for (const net of nets[name]) {
             if (net.family === 'IPv4' && !net.internal) {
