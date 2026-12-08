@@ -1,5 +1,7 @@
 # Circaevum Zhong Changelog
 
+- Hide the background star field in Health and Finance modes.
+
 - Update the swim-lane date immediately when stepping between days.
 
 - Fit docked and Review Day swim lanes to their rows and keep loaded Health events visible during same-window refreshes.

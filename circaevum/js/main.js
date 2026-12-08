@@ -12243,7 +12243,7 @@ function rotate90Right() {
 }
 
 function syncModeStarFieldVisibility() {
-    if (stars) stars.visible = document.body.dataset.mode !== 'work';
+    if (stars) stars.visible = !['work', 'health', 'finance'].includes(document.body.dataset.mode);
 }
 
 // Account mode palettes take precedence over camera angle and appearance theme.
