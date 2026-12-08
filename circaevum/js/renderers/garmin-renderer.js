@@ -11,7 +11,7 @@
  *   - metric 'scalar': same ribbon as HR, but radius maps vMin..vMax (not bpm).
  *     Any finite v, including negative. lane stacks series a hair apart on the disk normal.
  *     A gap longer than 15s breaks the stroke. summary = [{ tOff, v }]
- *   - metric 'sleepStage': arcs at ATC band radii (deep = recovery band 1, REM = band 6)
+ *   - metric 'sleepStage': arcs at sleep-stage radii inside the heart-rate range
  *     as flat ribbon strokes (extra disk-normal aft replaces former tube volume).
  *     summary = [{ tOff, dur, stage }]  (tOff/dur in ms from dtstart)
  *
@@ -35,15 +35,13 @@
   const HR_BPM_MAX = 170;
   const HR_R_MIN = 0.40; // × hand — low bpm (closer to Earth)
   const HR_R_MAX = 1.0;  // × hand — high bpm (toward the hour ticks)
-  // Sleep: tight concentric rings, lifted off the Earth surface (buffer) — deep innermost,
-  // awake outermost (depth = radius). Kept close together so phases read as one stacked band.
-  const SLEEP_STAGE_RADIUS = { deep: 0.55, light: 0.61, rem: 0.67, awake: 0.73, unknown: 0.61 };
+  // Base sleep radii, shifted outward together when the globe needs more clearance.
+  const SLEEP_STAGE_RADIUS = { deep: 0.35, awake: 0.36, light: 0.37, rem: 0.39, unknown: 0.37 };
   // Draw biometrics after the sky canvas (renderOrder 7) and ignore its depth so they are not occluded.
   const TS_RENDER_ORDER = 12;
   const SLEEP_STAGE_COLOR = { deep: 0x6d28d9, light: 0x8b5cf6, rem: 0xa78bfa, awake: 0xddd6fe, unknown: 0x9d78d8 };
   // Small fore/aft lift along the local day-disk normal (not world Y) so lines stay near the selected-time plane.
   const HR_FORE_OFFSET = 0.038; // × hand, in front of the sky canvas
-  const SLEEP_AFT_OFFSET = 0.032; // × hand, behind the sky canvas
   /** Former tube radius — used as width base + extra aft lift for sleep ribbons. */
   const SLEEP_TUBE_RADIUS = 0.008; // × hand
   const SLEEP_CONNECTOR_TUBE_RADIUS = 0.006; // × hand — was tube; now lift hint for connectors
@@ -51,9 +49,9 @@
   const HR_HEX = 0xe11d48;
   const HR_RGB = [225 / 255, 29 / 255, 72 / 255];
   /** Bump when HR stroke path changes so cached geometry rebuilds. */
-  const HR_STROKE_REV = 'hr-ribbon-v1';
+  const HR_STROKE_REV = 'hr-ribbon-v5';
   /** Bump when sleep stroke path changes (tube→line). */
-  const SLEEP_STROKE_REV = 'sleep-ribbon-v4';
+  const SLEEP_STROKE_REV = 'sleep-ribbon-v10';
   /** Former tube radius — ribbon half-width base + extra fore lift. */
   const HR_TUBE_RADIUS = 0.007; // × hand
   const HR_AVERAGE_TUBE_RADIUS = 0.009; // × hand
@@ -61,14 +59,13 @@
   const HR_AVERAGE_LINE_OPACITY = 0.98;
   const HR_AVERAGE_RGB = [1, 0.96, 0.78];
   const SLEEP_LINE_OPACITY = 0.94;
-  /** Extra disk-normal aft so sleep strokes stay clear of sky / disk. */
-  const SLEEP_LINE_EXTRA_AFT = SLEEP_TUBE_RADIUS;
   /** Ribbon half-width = hand × SLEEP_TUBE_RADIUS × this. */
-  const SLEEP_RIBBON_WIDTH_MUL = 2.4;
+  const SLEEP_RIBBON_WIDTH_MUL = 0.7;
   /** Extra disk-normal fore so HR ribbons stay clear of sky (replaces lost tube volume). */
   const HR_LINE_EXTRA_FORE = HR_TUBE_RADIUS;
   /** Ribbon half-width = hand × HR_*_TUBE_RADIUS × this (match sleep fatness). */
-  const HR_RIBBON_WIDTH_MUL = 2.4;
+  const HR_RIBBON_WIDTH_MUL = 0.7;
+  const SCALAR_RIBBON_WIDTH_MUL = 2.4;
 
   const USER_EVENTS_LAYER = 'user-events';
 
@@ -87,22 +84,24 @@
       : false;
   }
 
-  // Sleep: concentric rings by ATC band (deep = recovery near Earth, not workout band).
-  // Drawn as ribbon strips (no TubeGeometry); extra aft lift replaces lost tube volume.
-  // HR: continuous radius from BPM — same ribbon path, fore of sky canvas.
   function sleepStageRadius(stage) {
-    const AB = global.AtcBand;
-    if (AB && typeof AB.sleepStageToBand === 'function' && typeof AB.bandToRadius === 'function') {
-      return AB.bandToRadius(AB.sleepStageToBand(stage));
-    }
-    const f = SLEEP_STAGE_RADIUS[stage] != null ? SLEEP_STAGE_RADIUS[stage] : SLEEP_STAGE_RADIUS.unknown;
-    return hand() * f;
+    const factor = Object.hasOwn(SLEEP_STAGE_RADIUS, stage)
+      ? SLEEP_STAGE_RADIUS[stage]
+      : SLEEP_STAGE_RADIUS.unknown;
+    const handLength = hand();
+    const globeRadius = global.getEarthGlobeSurfaceRadius?.() ?? 1.95;
+    const clearance = handLength * 0.02;
+    const outwardShift = Math.max(0, globeRadius + clearance - handLength * SLEEP_STAGE_RADIUS.deep);
+    return handLength * factor + outwardShift;
   }
 
   function hrRadius(bpm) {
     const b = Math.max(HR_BPM_MIN, Math.min(HR_BPM_MAX, bpm));
     const t = (b - HR_BPM_MIN) / (HR_BPM_MAX - HR_BPM_MIN);
-    return hand() * (HR_R_MIN + (HR_R_MAX - HR_R_MIN) * t);
+    const handLength = hand();
+    const minRadius = Math.max(handLength * HR_R_MIN, sleepStageRadius('rem') + handLength * 0.02);
+    const maxRadius = Math.max(handLength * HR_R_MAX, minRadius + handLength * 0.1);
+    return minRadius + (maxRadius - minRadius) * t;
   }
 
   /** Insert substeps between sparse summary points so the ribbon path glides smoothly. */
@@ -619,10 +618,10 @@
     const startMs = eventStartMs(event);
     if (!isFinite(startMs)) return;
 
-    const { THREE, CR, currentHeight, calculateDateHeightFn, blend, layerId, showOtherDays } = ctx;
-    const previewDay = showOtherDays && render.metric === 'sleepStage'
-      ? new Date(sleepWakeDayStartMs(event, startMs))
-      : undefined;
+    const { THREE, CR, currentHeight, calculateDateHeightFn, blend, layerId } = ctx;
+    const eventDayStart = timeseriesDayStartMs(event, startMs);
+    const isHealthTrace = render.metric === 'hr' || render.metric === 'sleepStage';
+    const previewDay = isHealthTrace && Number.isFinite(eventDayStart) ? new Date(eventDayStart) : undefined;
     const project = (date, r) => CR.blendedDiskPointAtDate(
       date, r, currentHeight, calculateDateHeightFn, blend, previewDay
     );
@@ -646,7 +645,7 @@
       const strokeHex = isAverage ? 0xfda4af : cssColorHex(event.displayColor || '#e11d48');
       const baseR = isAverage ? HR_AVERAGE_TUBE_RADIUS : HR_TUBE_RADIUS;
       const halfWidth = hand() * baseR * HR_RIBBON_WIDTH_MUL;
-      const hrFore = HR_FORE_OFFSET + HR_LINE_EXTRA_FORE;
+      const hrFore = 0.002;
       const dense = densifyHrSummary(summary);
       const points = [];
 
@@ -671,8 +670,7 @@
       const segs = [];
       const plotAnchorMs = sleepPlotAnchorMs(event, startMs);
       const plotMs = (ms) => mapSleepPlotMs(ms, startMs, plotAnchorMs);
-      // Extra aft replaces lost tube volume so thin Lines stay clear of sky disk.
-      const sleepAft = -(SLEEP_AFT_OFFSET + SLEEP_LINE_EXTRA_AFT);
+      const sleepAft = -0.002;
       for (const seg of summary) {
         const stage = String(seg.stage || 'unknown').toLowerCase();
         const segStart = startMs + Number(seg.tOff || 0);
@@ -740,7 +738,7 @@
       const lane = Number(render.lane);
       const laneN = isFinite(lane) ? lane : 0;
       const fore = HR_FORE_OFFSET + HR_LINE_EXTRA_FORE + laneN * 0.004;
-      const halfWidth = hand() * HR_TUBE_RADIUS * HR_RIBBON_WIDTH_MUL;
+      const halfWidth = hand() * HR_TUBE_RADIUS * SCALAR_RIBBON_WIDTH_MUL;
       for (const run of scalarRuns(summary)) {
         const points = [];
         for (const s of densifyScalar(run)) {

@@ -211,7 +211,7 @@ body.fit-calendar-viewport #canvas-container{position:absolute;left:var(--calend
 body.fit-calendar-viewport #canvas-container canvas{display:block}
 
 /* In the app, its Layers panel owns the left column; lane names stay with their tracks. */
-body.portal-calendar-layout #swim-lanes{left:var(--host-chrome-left,0px);right:var(--host-chrome-right,0px);height:38vh;min-height:250px;max-height:60vh;border-radius:10px 10px 0 0;padding:0;overflow:auto}
+body.portal-calendar-layout #swim-lanes{left:var(--host-chrome-left,0px);right:var(--host-chrome-right,0px);height:auto;min-height:0;max-height:60vh;border-radius:10px 10px 0 0;padding:0;overflow:auto}
 body.portal-calendar-layout #swim-lanes.sl-named .sl-axis,body.portal-calendar-layout #swim-lanes.sl-named .sl-lane{grid-template-columns:175px 1fr}
 body.portal-calendar-layout #swim-lanes .sl-links{left:175px;width:calc(100% - 175px)}
 body.portal-calendar-layout #swim-lanes .sl-bar{border-top:2px solid #2563eb}
@@ -306,7 +306,7 @@ body.light-mode.portal-calendar-layout #swim-lanes.sl-row-attached :is(.sl-bar, 
   background: var(--paper);
 }
 body.portal-calendar-layout #swim-lanes.sl-row-attached .sl-label,body.portal-calendar-layout #swim-lanes.sl-row-attached .sl-links{display:none}
-body.portal-calendar-layout #swim-lanes:not(.sl-row-attached).sl-basic-full{left:0;top:auto;height:38vh;min-height:250px;max-height:60vh;border-radius:12px 12px 0 0}
+body.portal-calendar-layout #swim-lanes:not(.sl-row-attached).sl-basic-full{left:0;top:auto;height:auto;min-height:0;max-height:60vh;border-radius:12px 12px 0 0}
 @media(prefers-reduced-motion:reduce){body.portal-calendar-layout #swim-lanes .sl-lane{transition:none}.sl-loading-spinner{animation:none}}
 
 #swim-lanes .sl-lane{transform-origin:top left}

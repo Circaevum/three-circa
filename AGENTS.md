@@ -16,3 +16,7 @@ Read [README.md](README.md), [docs/FOR-AGENTS.md](docs/FOR-AGENTS.md), and [docs
 - Validate parent-message source; never put account credentials or storage writes into viewer code.
 
 Checks: `node --test circaevum/js/ui/calendar-lane-events.test.cjs circaevum/js/ui/work-visibility.test.cjs circaevum/js/models/work-timeline.test.cjs`; syntax-check edited classic scripts with `node --check`. Run renderer/navigation tests when those systems change.
+
+## Zhong changelog
+
+In the CIR workspace, follow the root agent guidance for recording renderer changes, checks, and unfinished work. Keep Zhong records in its private store.

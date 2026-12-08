@@ -217,7 +217,8 @@
       earthX = ep.x;
       earthZ = ep.z;
     }
-    return { earthX, earthY: timelineRef, earthZ };
+    const earthY = global.getFlattenedSceneY?.(timelineRef) ?? timelineRef;
+    return { earthX, earthY, earthZ };
   }
 
   function readEarthGlobeRadius() {
@@ -262,7 +263,7 @@
     const h = handLen();
     const stroke = Math.max(0.04, h * 0.016);
     const group = new THREE.Group();
-    group.userData = { atcGuideAnim: true, atcGuideVersion: 3, segmentsPerLoop: segments, yLift: h * 0.008 };
+    group.userData = { atcGuideAnim: true, atcGuideVersion: 3, segmentsPerLoop: segments, yLift: h * 0.001 };
 
     for (let b = 0; b < BAND_COUNT; b++) {
       const band = BANDS[b];

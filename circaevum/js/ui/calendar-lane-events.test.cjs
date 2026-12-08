@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {project}=require('./calendar-lane-events.js');
+const {project,projectFetched}=require('./calendar-lane-events.js');
 const {normalize}=require('../models/work-timeline.js');
 test('Garmin child categories populate separate lanes from the pooled account layer',()=>{
  const events=['Garmin Sleep','Garmin Activity','Garmin Workout','Other'].map((category,i)=>({uid:String(i),category,dtstart:{dateTime:'2026-11-08T00:00:00Z'},summary:category,render:{metric:'sleepStage'}}));
@@ -47,4 +47,16 @@ test('Heart overlay clips samples to the ruler and keeps chronological order',()
  const {heartTrace}=require('./calendar-lane-events.js');
  const items=[{start:1000,event:{render:{summary:[{tOff:20,v:72},{tOff:10,v:71},{tOff:40,v:80}]}}}];
  assert.deepEqual(heartTrace(items,1010,1040),[[1010,71],[1020,72]]);
+});
+
+test('Nutrition tracks preserve one event identity while keeping independent lane markers',()=>{
+ const nutrition={amount:0,unit:'mg',tags:['Cannabinoids','Adaptogens']};
+ const event={uid:'nutrition-item',category:'Supplements',summary:'Item',
+  dtstart:{dateTime:'2026-12-05T20:00:00Z'},nutrition,
+  nutritionTracks:['Supplements','Cannabinoids','Adaptogens']};
+ const rows=projectFetched([event,event],event.nutritionTracks,'Nutrition').map(normalize);
+ assert.deepEqual(rows.map(row=>row.lane),event.nutritionTracks);
+ assert.equal(new Set(rows.map(row=>row.id)).size,3);
+ assert.ok(rows.every(row=>row.event.uid===event.uid && row.event.nutrition===nutrition));
+ assert.equal(projectFetched([event],['Adaptogens'],'Nutrition').length,1);
 });

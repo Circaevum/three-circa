@@ -879,10 +879,7 @@
     const halfHi = span - halfLo;
     const ctx = readCircadianSceneTimeContext(currentHeight);
     const timelineRef = ctx.selectedDateHeight;
-    const stretch =
-      typeof global.getCircadianHelixYStretchMult === 'function' ? global.getCircadianHelixYStretchMult() : 1;
-    const heightPerDay = HEIGHT_PER_YEAR / 365.25;
-    const daySpacing = heightPerDay * Math.max(0.32, stretch * 0.82);
+    const daySpacing = getCircadianDayStackSpacing();
     let earthX = ctx.earthX;
     let earthZ = ctx.earthZ;
     if (!Number.isFinite(earthX) || !Number.isFinite(earthZ)) {

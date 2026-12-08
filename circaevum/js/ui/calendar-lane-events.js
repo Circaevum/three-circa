@@ -8,13 +8,18 @@
       for (const event of gl.events?.get(id) || []) {
         const category = event.category ?? event.categories;
         const name = (Array.isArray(category) ? category[0] : category) || event.layerId || layer?.name || id;
-        if (!wanted.has(name) && !wanted.has(id) && !wanted.has(layer?.name)) continue;
-        const lane = labels[name] || name;
+        const matched = wanted.has(name) || wanted.has(id) || wanted.has(layer?.name);
+        const tracks = event.nutritionTracks || (matched ? [name] : []);
         const key = event.uid || event.id;
         if (!key) continue;
-        result.set(key, {...event, category:lane, isWorkEvent:true,
-          work:{...(event.work || {}), project:title || 'Calendar', lane},
-          workAccess:{label:'Calendar',canWrite:false}});
+        for (const track of tracks) {
+          if (event.nutritionTracks && !wanted.has(track)) continue;
+          const lane = labels[track] || track;
+          const row = event.nutritionTracks ? JSON.stringify([key, lane]) : key;
+          result.set(row, {...event, ...(event.nutritionTracks && {workRef:row}), category:lane, isWorkEvent:true,
+            work:{...(event.work || {}), project:title || 'Calendar', lane},
+            workAccess:{label:'Calendar',canWrite:false}});
+        }
       }
     }
     return [...result.values()];

@@ -25,6 +25,8 @@
     Drinks: ['nutrition-drink', nutritionGlyph('<path d="M5 8h14l-2 13H7L5 8Zm7 0 2-5h5M6 13h12"/>'), 'Drinks'],
     Vitamins: ['nutrition-vitamin', nutritionGlyph('<rect x="7" y="3" width="10" height="18" rx="5" transform="rotate(38 12 12)"/><path d="m8 9 8 6"/>'), 'Vitamins'],
     Supplements: ['nutrition-supplement', nutritionGlyph('<path d="M7 3h10v4H7zM8 7v3l-2 2v8a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-8l-2-2V7m-10 7h12"/>'), 'Supplements'],
+    Cannabinoids: ['nutrition-cannabinoids', nutritionGlyph('<path d="M4 20 19 5M8 16C3 10 10 4 20 4c0 10-6 17-12 12Z"/>'), 'Cannabinoids'],
+    Adaptogens: ['nutrition-adaptogens', nutritionGlyph('<path d="M12 21V9m0 6C5 15 3 10 3 6c6 0 9 3 9 9Zm0-3c0-5 3-8 9-8 0 5-3 8-9 8Z"/>'), 'Adaptogens'],
   };
   const iconOptions = {...eventIcons, ...activityIcons,
     ...Object.fromEntries(Object.values(nutritionIcons).map(([key, glyph, label]) => [key, [glyph, label]]))};
@@ -67,7 +69,7 @@
   let draw=null, routeDrag=null, linkStart=null, saving=false, notice='', accessMessage='', syncTimer, rendering=false, pushing=false, initialized=false;
   let selectedLink=null, queuedPan=0, panFrame=null, showWorkflow=false, panelMode='timeline', expanded=false, suppressPortClickUntil=0, forcedLeft=false, kept=new Set();
   let hiddenLanes=new Set();
-  let laneMoveId='',fetchedLaneEvents=[],laneRequestKey='',laneRequestId='',laneLoading=false,laneError='',unavailableLanes=new Set(),laneAnchors={open:false,rows:[]};
+  let laneMoveId='',fetchedLaneEvents=[],laneRequestKey='',laneResultKey='',laneRequestId='',laneLoading=false,laneError='',unavailableLanes=new Set(),laneAnchors={open:false,rows:[]};
   const positions=new Map(), pending=new Map();
   const sleepStages = {
     awake: {label:'Awake', color:'#f3ab77', level:0},
@@ -316,8 +318,11 @@
   function pct(t){return Math.max(0,Math.min(100,(t-start)/span*100));}
   function requestLaneData(force=false,refreshGarmin=false){
     if(!appLayout()||collectionId!=='layers'||!selectedLayerNames.length||!opened)return;
-    const key=JSON.stringify([selectedLayerNames,start,span]);if(!force&&key===laneRequestKey)return;
-    laneRequestKey=key;laneRequestId=crypto.randomUUID();laneLoading=true;laneError='';unavailableLanes.clear();
+    const key=JSON.stringify([selectedMode,!!reviewColors,selectedLayerNames,start,span]);if(!force&&key===laneRequestKey)return;
+    laneRequestKey=key;laneRequestId=crypto.randomUUID();
+    // Keep the current rows and status visible while refreshing the same window.
+    laneLoading=refreshGarmin||key!==laneResultKey;
+    if(laneLoading){laneError='';unavailableLanes.clear();}
     parentSend({type:'CIRCAEVUM_FETCH_LANES',requestId:laneRequestId,names:selectedLayerNames,t0:start,t1:start+span,review:!!reviewColors,mode:selectedMode,refreshGarmin});
   }
   function alignLaneRows(){
@@ -340,7 +345,7 @@
   }
   function laneColor(lane){
     if (reviewColors?.has(lane)) return reviewColors.get(lane);
-    if(selectedMode==='health'&&['Food','Drinks','Vitamins','Supplements'].includes(lane))return '#f97316';
+    if(selectedMode==='health'&&Object.hasOwn(nutritionIcons, lane))return '#f97316';
     if(selectedMode==='health'&&/^(garmin )?sleep$/i.test(lane))return SLEEP_COLOR;
     return MODE_COLORS[selectedMode]||MODE_COLORS.basic;
   }
@@ -641,6 +646,8 @@
       <section><h3>Calendar details</h3>
         <p><strong>Layer</strong> ${esc(item.lane)}</p>
         ${event.location ? `<p><strong>Location</strong> ${esc(event.location)}</p>` : ''}
+        ${event.nutrition?.amount != null || event.nutrition?.unit ? `<p><strong>Amount</strong> ${esc([event.nutrition.amount, event.nutrition.unit].filter(value => value != null && value !== '').join(' '))}</p>` : ''}
+        ${event.nutrition?.tags?.length ? `<p><strong>Tags</strong> ${esc(event.nutrition.tags.join(', '))}</p>` : ''}
         ${event.description ? `<p><strong>Notes</strong> ${esc(event.description)}</p>` : ''}
         ${event.url && /^https?:\/\//i.test(event.url) ? `<p><a href="${esc(event.url)}" target="_blank" rel="noopener noreferrer">${event.githubActivity ? 'Open on GitHub' : 'Open link'}</a></p>` : ''}
       </section>
@@ -867,6 +874,9 @@
   window.openSwimLayerNames=function(names, title, mode='basic', colors){
     if(!modeEnabled(mode))return;
     names=window.CalendarLaneEvents.selectionNames(names,title,mode);
+    if(opened&&collectionId==='layers'&&mode==='health'&&selectedMode===mode&&!colors&&!reviewColors&&
+      (title||'Calendar')===collectionLabel&&names.length===selectedLayerNames.length&&
+      names.every((name,i)=>name===selectedLayerNames[i]))return;
     const append=!colors&&!reviewColors&&mode==='basic'&&selectedMode==='basic'&&opened&&collectionId==='layers';
     reviewColors=colors?new Map(Object.entries(colors).filter(([,color])=>/^#[0-9a-f]{6}$/i.test(color))):null;
     if(reviewColors){reviewShowEmpty=false;parentSend({type:'CIRCAEVUM_LANE_ROW_SIZES',sizes:{}});}
@@ -879,7 +889,7 @@
 
     laneRank=new Map(selectedLayerNames.map((name,i)=>[window.CalendarLaneEvents.label(name),i]));
     collectionId='layers'; collectionLabel=mode==='basic'&&!reviewColors?'Basic calendars':title||'Calendar';
-    if(!append){fetchedLaneEvents=[];hiddenLanes.clear();}
+    if(!append){fetchedLaneEvents=[];hiddenLanes.clear();laneResultKey='';}
     supplied=appLayout()?window.CalendarLaneEvents.projectFetched(fetchedLaneEvents,selectedLayerNames,collectionLabel):window.CalendarLaneEvents.project(g,selectedLayerNames,collectionLabel);
     source='loaded'; project=collectionLabel; if(!append)kept.clear();laneRequestKey=''; setOpen(true);
   };
@@ -927,7 +937,7 @@
       laneLoading=false;laneError=data.error||'';
       hiddenLanes=new Set(data.hiddenLanes||[]);
       unavailableLanes=new Set(Array.isArray(data.unavailableLanes)?data.unavailableLanes:[]);
-      if(!laneError){fetchedLaneEvents=data.events||[];supplied=window.CalendarLaneEvents.projectFetched(fetchedLaneEvents,selectedLayerNames,collectionLabel);}
+      if(!laneError){laneResultKey=laneRequestKey;fetchedLaneEvents=data.events||[];supplied=window.CalendarLaneEvents.projectFetched(fetchedLaneEvents,selectedLayerNames,collectionLabel);}
       if(opened)render();
     }
     if(data?.type==='CIRCAEVUM_REFRESH_GARMIN_LANES'&&opened&&

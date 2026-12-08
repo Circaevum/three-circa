@@ -1,5 +1,7 @@
 # Circaevum Zhong Changelog
 
+- Fit docked swim lanes to their rows and keep loaded Health events visible during same-window refreshes.
+
 - Garmin swim lanes show Garmin layers only. Nutrition has its own calendar lanes.
 
 ## 2026-11-10 — Work follow-up planning

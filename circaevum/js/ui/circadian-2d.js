@@ -199,6 +199,7 @@
       .filter(item => item.event.render?.metric === 'hr')
       .map(item => ({ ...item, start: +item.start })), bounds.start, bounds.end);
     sleepSegments = [];
+    const sleepOuterRadius = heartRadius(40) - 3;
     for (const item of items) {
       if (item.event.render?.metric !== 'sleepStage') continue;
       for (const sample of item.event.render.summary || []) {
@@ -210,7 +211,7 @@
         const stage = sleepStages.get(String(sample.stage).toLowerCase()) ||
           { label: 'Unclassified sleep', color: '#8394b4', depth: 7 };
         sleepSegments.push({ from, to, stage });
-        const segment = band(clock, from, to, 122 - stage.depth, 122, {
+        const segment = band(clock, from, to, sleepOuterRadius - stage.depth, sleepOuterRadius, {
           class: 'circadian-sleep-stage', fill: stage.color
         });
         svg(segment, 'title', {}, stage.label + ' · ' + timeFormat.formatRange(new Date(from), new Date(to)));
