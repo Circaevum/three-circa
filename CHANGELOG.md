@@ -1,5 +1,7 @@
 # Circaevum Zhong Changelog
 
+- Show Work icon controls only in Work and show contextual Health icon choices only when an eligible event is selected.
+
 - Hide the background star field in Health and Finance modes.
 
 - Update the swim-lane date immediately when stepping between days.

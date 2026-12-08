@@ -396,13 +396,16 @@
       <button type="button" data-action="next" aria-label="Next ${stepLabel}" title="Next ${stepLabel}">→</button>
       <input id="sl-date" type="date" title="Selected time: ${esc(new Date(focus).toLocaleString())}" aria-label="Go to date" value="${localDate(focus)}">`;
     const selectedEvent=list.find(item=>item.id===selected&&item.start<end&&(item.end>start||item.start>=start));
-    const iconRibbon=`<div class="sl-icon-ribbon" role="group" aria-label="${selectedMode==='health'?'Activity icon':'Change selected event icon'}">
-      <span>${canChooseIcon(selectedEvent)?esc(selectedEvent.event.summary||'Event'):selectedMode==='health'?'Select an activity':'Select an event'}</span>
-      ${[['card',iconsForItem(selectedEvent)===activityIcons?['↺','Default icon']:['📄','Event card']],...Object.entries(iconsForItem(selectedEvent))].map(([value,[glyph,label]])=>
+    const hasModeIcons=selectedMode==='work'||(selectedMode==='health'&&(
+      nutritionIconForLane(selectedEvent?.lane)||window.CalendarLaneEvents.isGarminActivity(selectedEvent?.event)));
+    const iconRibbon=hasModeIcons&&canChooseIcon(selectedEvent)
+      ? `<div class="sl-icon-ribbon" role="group" aria-label="Change selected event icon">
+      <span>${esc(selectedEvent.event.summary||'Event')}</span>
+      ${[['card',['↺','Default icon']],...Object.entries(iconsForItem(selectedEvent))].map(([value,[glyph,label]])=>
         `<button type="button" data-event-icon="${value}" title="${label}" aria-label="${label}"
-          aria-pressed="${(chosenIcon(selectedEvent)||'card')===value}" ${canChooseIcon(selectedEvent)?'':'disabled'}><span aria-hidden="true">${glyph}</span> ${label}</button>`).join('')}
-    </div>`;
-    const creationRibbon=collectionId==='linked-project'&&canCreateProjectMarker
+          aria-pressed="${(chosenIcon(selectedEvent)||'card')===value}"><span aria-hidden="true">${glyph}</span> ${label}</button>`).join('')}
+    </div>`:'';
+    const creationRibbon=selectedMode==='work'&&collectionId==='linked-project'&&canCreateProjectMarker
       ? `<div class="sl-icon-ribbon" role="group" aria-label="New Work item"><span>New Work item</span>${Object.entries(eventIcons).map(([icon,[glyph,label]])=>
         `<button type="button" data-create-work-type="${icon === 'call' ? 'phone' : icon}" title="New ${label}"><span aria-hidden="true">${glyph}</span> ${label}</button>`).join('')}</div>`:'';
     const connectButton=selectedMode==='work'||source==='example'
@@ -415,14 +418,14 @@
       ${source==='example'?'<button data-action="new">+ Item</button>':'<button data-action="refresh">Refresh</button>'}
       `;
     const chrome=`<header class="sl-head"><div><span class="sl-kicker">Circaevum / Work</span><h1 tabindex="-1">Swim Lanes</h1></div><div class="sl-actions"><button class="sl-minimize" data-action="close" aria-label="Minimize Swim Lanes" title="Minimize">−</button></div></header>
-      <div class="sl-tools">${toolBits}</div>${creationRibbon&&!canChooseIcon(selectedEvent)?'':iconRibbon}
+      <div class="sl-tools">${toolBits}</div>${iconRibbon}
       ${showWorkflow?`<div class="sl-workflow-legend">${Object.entries(M.workflows).map(([, [label,icon]])=>`<span style="--workflow:var(--mode-rgb,37,99,235)">${icon} ${label}</span>`).join('')}</div>`:''}
       <div class="sl-caption"><span>${fmt(start)} – ${fmt(end)} ${new Date(focus).getFullYear()} · ${list.length} items</span></div>
       <p class="sl-notice" role="status">${esc(notice||accessMessage||'')}</p>`;
     const healthStatus=(selectedMode==='health'||reviewColors||unavailableLanes.size)?`<p class="sl-health-status" role="status" aria-live="polite">${laneLoading?'<span class="sl-loading-spinner"></span> Loading Health events…':laneError?'Health data could not load. Retry below.':`${list.length} events loaded for ${esc(dateWindow)}`}${unavailableLanes.size?` · Couldn’t fully load ${esc([...unavailableLanes].join(', '))}. <button data-action="retry-lanes">Retry</button>`:''}</p>`:'';
     const dockChrome=(collectionId
-      ? `<div class="sl-bar" tabindex="-1"><strong>${esc(collectionLabel)}</strong>${dateControls}${connectButton}${creationRibbon}${reviewColors?`<button data-action="review-empty" aria-pressed="${reviewShowEmpty}">${reviewShowEmpty?'Hide empty lanes':'Show empty lanes'}</button><small>Powered by Garmin Connect™</small>`:selectedMode==='basic'?`<button data-action="basic-size" ${expanded&&!kept.size?'disabled':''}>${expanded?'Show selected ('+kept.size+'/3)':'Choose lanes'}</button>`:''}${creationRibbon&&!canChooseIcon(selectedEvent)?'':iconRibbon}<button class="sl-minimize" data-action="close" aria-label="Minimize Swim Lanes" title="Minimize">−</button></div>`
-      : `<div class="sl-bar" tabindex="-1">${toolBits}${creationRibbon&&!canChooseIcon(selectedEvent)?'':iconRibbon}<button class="sl-minimize" data-action="close" aria-label="Minimize Swim Lanes" title="Minimize">−</button></div>`)
+      ? `<div class="sl-bar" tabindex="-1"><strong>${esc(collectionLabel)}</strong>${dateControls}${connectButton}${creationRibbon}${reviewColors?`<button data-action="review-empty" aria-pressed="${reviewShowEmpty}">${reviewShowEmpty?'Hide empty lanes':'Show empty lanes'}</button><small>Powered by Garmin Connect™</small>`:selectedMode==='basic'?`<button data-action="basic-size" ${expanded&&!kept.size?'disabled':''}>${expanded?'Show selected ('+kept.size+'/3)':'Choose lanes'}</button>`:''}${iconRibbon}<button class="sl-minimize" data-action="close" aria-label="Minimize Swim Lanes" title="Minimize">−</button></div>`
+      : `<div class="sl-bar" tabindex="-1">${toolBits}${iconRibbon}<button class="sl-minimize" data-action="close" aria-label="Minimize Swim Lanes" title="Minimize">−</button></div>`)
       + (showWorkflow?`<div class="sl-workflow-legend">${Object.entries(M.workflows).map(([, [label,icon]])=>`<span style="--workflow:var(--mode-rgb,37,99,235)">${icon} ${label}</span>`).join('')}</div>`:'')
       + (overlayHeart&&!laneLoading&&!laneError?`<p class="sl-heart-legend">${heartTrace.length
         ? `<span aria-hidden="true"></span> Heart rate · ${esc(localZone)}`
