@@ -3,7 +3,7 @@
 .swim-lanes-menu{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:12000;display:flex;gap:4px;background:#eaf0f4;color:#243b4d;border:1px solid #bdcbd5;padding:4px;border-radius:10px;font:11px system-ui;box-shadow:0 2px 12px #0002}
 .swim-lanes-menu button[aria-pressed=true]{background:#244f61;color:white}
 body:not(.swim-lanes-open) .swim-lanes-menu{bottom:12px}
-#swim-lanes{--paper:#fff;--bg:#f4f7f9;--ink:#253b4b;--line:#dce4e9;--muted:#627483;--tint:.065;position:fixed;inset:auto 0 0;height:56vh;min-height:330px;max-height:calc(100vh - 148px);border-radius:16px 16px 0 0;box-shadow:0 -8px 30px #0003;animation:sl-rise .24s ease-out;z-index:11000;padding:16px 20px 20px;background:var(--bg);color:var(--ink);overflow:auto;font:12px/1.4 system-ui,sans-serif;overscroll-behavior:contain}
+#swim-lanes{--paper:#fff;--bg:#f4f7f9;--ink:#253b4b;--line:#dce4e9;--muted:#627483;--tint:.065;position:fixed;inset:auto 0 0;height:auto;min-height:0;max-height:calc(100vh - 148px);border-radius:16px 16px 0 0;box-shadow:0 -8px 30px #0003;animation:sl-rise .24s ease-out;z-index:11000;padding:16px 20px 20px;background:var(--bg);color:var(--ink);overflow:auto;font:12px/1.4 system-ui,sans-serif;overscroll-behavior:contain}
 #swim-lanes[hidden]{display:none}
 body:not(.light-mode) #swim-lanes{--paper:#15232e;--bg:#101a23;--ink:#d9e5ec;--line:#2d3d49;--muted:#91a4b0;--tint:.11}
 body.light-mode :is(#swim-lanes, #sl-side, #sl-title-rail, #sl-event-mode) {
@@ -79,7 +79,6 @@ body.viewer-no-nav #swim-lanes{top:auto}
 body:not(.light-mode) #swim-lanes .sl-weekend{background:rgba(0,0,0,.16)}
 
 @keyframes sl-rise{from{transform:translateY(100%)}to{transform:translateY(0)}}
-#swim-lanes.sl-expanded{height:min(85vh,calc(100vh - 148px))}
 #swim-lanes .sl-drawer-grip{display:block;margin:-12px auto 6px;padding:4px 24px;min-height:16px;border:0;background:transparent}
 .sl-drawer-grip span{display:block;width:40px;height:4px;border-radius:4px;background:var(--muted);opacity:.5}
 .sl-inspector{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:8px;overflow:hidden}
@@ -378,7 +377,7 @@ body.portal-calendar-layout #swim-lanes.sl-row-attached .sl-notice{display:block
 
 body.portal-calendar-layout #swim-lanes.sl-review {
   --lane-label-width: clamp(92px, 15vw, 154px);
-  height: min(52vh, 470px);
+  max-height: min(52vh, 470px);
   overflow: hidden;
 }
 #swim-lanes:is(.sl-review, .sl-work) .sl-board { min-width: 0; width: 100%; }

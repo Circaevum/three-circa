@@ -288,8 +288,8 @@
     context=win.context;focus=next;zoom=mapped;start=win.start;span=win.span;
     if(opened&&!rendering)render();
   }
-  function changedTime(){
-    focus=start+span/2;clearTimeout(syncTimer);
+  function changedTime(nextFocus=start+span/2){
+    focus=nextFocus;clearTimeout(syncTimer);
     syncTimer=setTimeout(()=>{
       syncTimer=null;
       const viewer=gl();if(!viewer)return;
@@ -784,8 +784,15 @@
       } else if(action!=='today') {
         target.setTime(+target+direction*span);
       }
-      start=+target-span/2;
-      changedTime();
+      if(zoom==='day'||zoom==='clock'){
+        const day=M.localDayWindow(target.toISOString());
+        start=day.start;span=day.span;context=day.context;
+        changedTime(+target);
+        render();
+      }else{
+        start=+target-span/2;
+        changedTime();
+      }
       return;
     }
     if(action==='fit')fit();if(action==='density')compact=!compact;if(action==='connect'){connect=!connect;linkStart=null;notice=connect?'Drag between event handles, or click two handles in order.':'';}

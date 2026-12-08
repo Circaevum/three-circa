@@ -1,6 +1,8 @@
 # Circaevum Zhong Changelog
 
-- Fit docked swim lanes to their rows and keep loaded Health events visible during same-window refreshes.
+- Update the swim-lane date immediately when stepping between days.
+
+- Fit docked and Review Day swim lanes to their rows and keep loaded Health events visible during same-window refreshes.
 
 - Garmin swim lanes show Garmin layers only. Nutrition has its own calendar lanes.
 
